@@ -20,13 +20,14 @@ function expect($label, $actual, $expected)
 }
 
 $verdicts = array(
-    // Exactly the fixed releases, and one below each
-    '8.5.12' => 'PATCHED',
-    '8.5.11' => 'VULNERABLE',
-    '8.4.27' => 'PATCHED',
-    '8.4.26' => 'VULNERABLE',
-    '8.3.36' => 'PATCHED',
-    '8.3.35' => 'VULNERABLE',
+    // Exactly the first complete fix of each branch, and one below each.
+    // 8.5.12, 8.4.27 and 8.3.36 fixed PHP2Shell only partly (CVE-2026-129481).
+    '8.5.13' => 'PATCHED',
+    '8.5.12' => 'VULNERABLE',
+    '8.4.28' => 'PATCHED',
+    '8.4.27' => 'VULNERABLE',
+    '8.3.37' => 'PATCHED',
+    '8.3.36' => 'VULNERABLE',
     '8.2.35' => 'PATCHED',
     '8.2.34' => 'VULNERABLE',
     '8.3.40' => 'PATCHED',
@@ -45,9 +46,10 @@ $verdicts = array(
     '8.3.6-1ubuntu0.24.04.5'                => 'CHECK_VENDOR',
     '8.1.2-1ubuntu2.22'                     => 'CHECK_VENDOR',
     '7.4.33-1+deb11u7'                      => 'CHECK_VENDOR',
-    '8.3.36-1+ubuntu24.04.1+deb.sury.org+1' => 'PATCHED',
+    '8.3.37-1+ubuntu24.04.1+deb.sury.org+1' => 'PATCHED',
+    '8.3.36-1+ubuntu24.04.1+deb.sury.org+1' => 'CHECK_VENDOR',
     // Development builds are not distro builds
-    '8.5.12-dev' => 'PATCHED',
+    '8.5.13-dev' => 'PATCHED',
     '8.4.20-dev' => 'VULNERABLE',
     // Garbage
     ''        => 'UNKNOWN',
