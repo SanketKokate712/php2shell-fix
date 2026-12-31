@@ -1,6 +1,16 @@
 # Upgrading PHP for PHP2Shell, by platform
 
-Target versions: **8.5.12, 8.4.27, 8.3.36 or 8.2.35** or newer. A distro package with the CVE IDs in its changelog is also fine.
+Upgrade to the newest release of your branch. As of 17 December 2026 that is **8.5.14, 8.4.29, 8.3.38 or 8.2.37** (or 8.6.1).
+
+The minimum for PHP2Shell is 8.5.13, 8.4.28, 8.3.37 or 8.2.35. The October releases 8.5.12, 8.4.27 and 8.3.36 are **not** enough: they left part of the bug open. PHP 8.2 stops getting security fixes after 31 December 2026, so plan a move to 8.3 or newer.
+
+A distro package is also fine if its changelog lists every CVE its branch needs:
+
+| Branch | CVEs that must be listed |
+|---|---|
+| 8.2 and older | CVE-2026-109618, CVE-2026-109619 |
+| 8.3, 8.4 | the two above, plus CVE-2026-129481 |
+| 8.5 | the three above, plus CVE-2026-129182 |
 
 After **any** upgrade, restart PHP-FPM and the web server, then run `check.php` through the web server again. Workers that are still running keep the old code in memory.
 
@@ -20,10 +30,10 @@ sudo systemctl restart 'php*-fpm' apache2 2>/dev/null; sudo systemctl restart ng
 Ubuntu and Debian backport fixes, so the version can stay at, say, `8.1.2-1ubuntu2.x`. Confirm the fix with:
 
 ```bash
-zgrep -E 'CVE-2026-10961[89]' /usr/share/doc/php*-common/changelog.Debian.gz
+zgrep -oE 'CVE-2026-(109618|109619|129481|129182)' /usr/share/doc/php*-common/changelog.Debian.gz | sort -u
 ```
 
-No match means your release hasn't shipped the fix yet. Check the Ubuntu Security Notices (USN) or Debian Security Advisories (DSA), or switch to the Ondřej Surý repository below.
+If a CVE your branch needs is missing, your release hasn't shipped the full fix yet. Check the Ubuntu Security Notices (USN) or Debian Security Advisories (DSA), or switch to the Ondřej Surý repository below.
 
 ## Ubuntu / Debian: Ondřej Surý PPA or packages.sury.org
 
@@ -38,7 +48,7 @@ sudo systemctl restart php8.3-fpm
 
 ```bash
 sudo dnf upgrade --refresh 'php*'
-rpm -q --changelog php-common | grep -E 'CVE-2026-10961[89]'
+rpm -q --changelog php-common | grep -oE 'CVE-2026-(109618|109619|129481|129182)' | sort -u
 sudo systemctl restart php-fpm httpd
 ```
 
@@ -55,7 +65,7 @@ apk update && apk upgrade 'php*'
 The official images are patched upstream. Rebuild; restarting isn't enough.
 
 ```dockerfile
-FROM php:8.3.36-fpm      # pin the fixed patch release, or newer
+FROM php:8.3.38-fpm      # pin the newest patch release
 ```
 
 ```bash
@@ -117,7 +127,7 @@ You can't patch the PHP binary yourself. Instead:
 
 1. In the control panel (cPanel **MultiPHP Manager** / **Select PHP Version**, hPanel, Plesk), switch the site to the newest version offered: 8.3 or newer if your code supports it.
 2. Upload `check.php`. On shared hosting, add your own IP to `$ALLOWED_IPS`. Open it in a browser and read the verdict, then **delete it**.
-3. If it doesn't say `PATCHED`, open a support ticket with your host citing **CVE-2026-109618 and CVE-2026-109619** and ask when they will deploy PHP 8.x with the fix.
+3. If it doesn't say `PATCHED`, open a support ticket with your host citing **CVE-2026-109618, CVE-2026-109619 and CVE-2026-129481** (plus **CVE-2026-129182** on PHP 8.5) and ask when they will deploy PHP 8.x with the fix.
 
 ## End-of-life PHP (7.4, 8.0, 8.1)
 

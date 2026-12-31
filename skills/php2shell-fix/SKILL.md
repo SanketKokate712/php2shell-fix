@@ -1,6 +1,6 @@
 ---
 name: php2shell-fix
-description: Find, patch and verify the PHP2Shell vulnerabilities (CVE-2026-109618, CVE-2026-109619) on a website or server. Use when the user mentions PHP2Shell, these CVE IDs, "the new PHP bug", "PHP RCE October 2026", or asks to check whether their PHP site, WordPress/Laravel/Drupal install, cPanel/Plesk host, Docker image or VPS is vulnerable or patched.
+description: Find, patch and verify the PHP2Shell vulnerabilities (CVE-2026-109618, CVE-2026-109619, and the follow-up fixes CVE-2026-129481 and CVE-2026-129182) on a website or server. Use when the user mentions PHP2Shell, these CVE IDs, "the new PHP bug", "PHP RCE October 2026", or asks to check whether their PHP site, WordPress/Laravel/Drupal install, cPanel/Plesk host, Docker image or VPS is vulnerable or patched.
 ---
 
 # PHP2Shell fix
@@ -12,8 +12,15 @@ PHP2Shell is two critical remote-code-execution flaws in the **PHP engine itself
 | CVE-2026-109618 | Memory corruption during out-of-memory handling | GHSA-w8hw-w9fx-j79w |
 | CVE-2026-109619 | Stale global state between requests (use-after-free) | GHSA-6wmf-4rv5-p3rp |
 
-- **Affected:** PHP 5.4 through 8.5.11, in every SAPI that serves web requests: mod_php, PHP-FPM, php-cgi, FrankenPHP and LiteSpeed. Apache **mod_php** is the most urgent case, because the exploit runs before any application code.
-- **Fixed in:** 8.5.12, 8.4.27, 8.3.36 and 8.2.35. The PHP team published only source backports for 7.4, 8.0 and 8.1, with no official binaries. Older branches get no fix.
+The October fix for CVE-2026-109619 was incomplete. PHP closed the rest on 19 November 2026:
+
+| CVE | Left open in | Advisory |
+|---|---|---|
+| CVE-2026-129481 | 8.3.36, 8.4.27, 8.5.12 and older 8.3 to 8.5 releases | GHSA-g3vh-838c-65v7 |
+| CVE-2026-129182 | 8.5.12 and older 8.5 releases | GHSA-2fjv-p558-g82m |
+
+- **Affected:** PHP 5.4 through 8.5.11, and 8.5.12, 8.4.27 and 8.3.36 in part, in every SAPI that serves web requests: mod_php, PHP-FPM, php-cgi, FrankenPHP and LiteSpeed. Apache **mod_php** is the most urgent case, because the exploit runs before any application code.
+- **Fully fixed in:** 8.5.13, 8.4.28, 8.3.37 and 8.2.35. Upgrade to the newest release of the branch rather than these minimums, because later releases fix other security bugs. The PHP team published only source backports for 7.4, 8.0 and 8.1, with no official binaries. Older branches get no fix.
 - **Exploited in the wild** since 17 October 2026.
 
 The bug is in PHP, not in the website's code, so **upgrading PHP is the only complete fix**. Config mitigations reduce the risk but do not make a server safe.
@@ -65,7 +72,7 @@ The output includes the PHP version, SAPI, verdict and the current values of the
 | `VULNERABLE` | A supported branch (8.2 to 8.5) is below its fixed release | Upgrade (step 5) |
 | `EOL` | 7.4, 8.0 or 8.1 | Move to 8.3 or newer. If that's impossible right away, use a vendor's patched package. Apply mitigations meanwhile |
 | `UNSUPPORTED` | Older than 7.4 | No fix exists. Migrate to a supported PHP and apply mitigations meanwhile, or take the site offline |
-| `CHECK_VENDOR` | A distro build whose version number can't prove it either way | Look for the CVE IDs in the package changelog (`find-php.sh` does this). A match means patched; no match means vulnerable |
+| `CHECK_VENDOR` | A distro build whose version number can't prove it either way | Look for the CVE IDs in the package changelog (`find-php.sh` does this). Patched only if it lists **every** CVE that branch needs: CVE-2026-109618 and CVE-2026-109619 on all branches, plus CVE-2026-129481 on 8.3 and later, plus CVE-2026-129182 on 8.5 |
 
 Ubuntu 24.04+, RHEL, AlmaLinux and Rocky builds backport fixes **without** adding a suffix to the version (Ubuntu 24.04 reports a bare `8.3.6`). So `check.php` alone can say `VULNERABLE` or `EOL` for a patched package. `find-php.sh` checks the owning package's changelog and shows `PATCHED (backport)` in that case, so trust it over `check.php` for distro packages.
 
@@ -80,7 +87,7 @@ Moving to a new minor branch, such as 7.4 to 8.3, can break old sites. Before sw
 
 ### 6. If upgrading is blocked: apply mitigations
 
-Apply `mitigations/php2shell-mitigation.ini` at the server level: php.ini, the FPM pool config or the Apache vhost. Not through `ini_set()` or `.user.ini`, because those apply too late in the request. Then restart the workers, run step 3 again, and check that the "mitigation settings" section shows the recommended values. Tell the user clearly that the server is **still vulnerable**, only harder to attack, and that upgrading is still needed. If the site can't be patched or mitigated, the NSA's advice was to take it offline.
+Apply `mitigations/php2shell-mitigation.ini` at the server level: php.ini, the FPM pool config or the Apache vhost. Not through `ini_set()` or `.user.ini`, because those apply too late in the request. Then restart the workers, run step 3 again, and check that the "mitigation settings" section shows the recommended values. Tell the user clearly that the server is **still vulnerable**, only harder to attack, and that upgrading is still needed. Of these settings, only `pm.max_requests = 1` (PHP-FPM) helps against CVE-2026-129481. If the site can't be patched or mitigated, the NSA's advice was to take it offline.
 
 ### 7. Check for signs of compromise
 
