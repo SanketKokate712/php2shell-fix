@@ -1,6 +1,7 @@
 <?php
 /**
- * PHP2Shell checker (CVE-2026-109618, CVE-2026-109619)
+ * PHP2Shell checker (CVE-2026-109618, CVE-2026-109619, and the follow-up
+ * fixes CVE-2026-129481 and CVE-2026-129182)
  *
  * Reports whether the PHP running this script is patched, and the current
  * values of the temporary mitigation settings. Read-only: changes nothing.
@@ -16,13 +17,17 @@
 // open it from a browser, and delete the file as soon as you are done.
 $ALLOWED_IPS = array('127.0.0.1', '::1');
 
-/** First patched release of every branch that received official fixes. */
+/**
+ * First completely patched release of every branch that received official fixes.
+ * 8.3.36, 8.4.27 and 8.5.12 left part of CVE-2026-109619 open: CVE-2026-129481
+ * (8.3 and later) and CVE-2026-129182 (8.5). PHP 8.2 has neither.
+ */
 function php2shell_fixed_versions()
 {
     return array(
-        '8.5' => '8.5.12',
-        '8.4' => '8.4.27',
-        '8.3' => '8.3.36',
+        '8.5' => '8.5.13',
+        '8.4' => '8.4.28',
+        '8.3' => '8.3.37',
         '8.2' => '8.2.35',
     );
 }

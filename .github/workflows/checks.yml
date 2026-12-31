@@ -32,7 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: ShellCheck
-        run: shellcheck -S warning skills/php2shell-fix/scripts/find-php.sh
+        run: shellcheck -S warning skills/php2shell-fix/scripts/find-php.sh tests/find_php_test.sh
+      - name: Changelog tests
+        run: bash tests/find_php_test.sh
       - name: Smoke run (exit 0 = all patched, 2 = action needed; both are fine here)
         run: |
           set +e

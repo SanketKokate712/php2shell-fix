@@ -7,7 +7,6 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CHECK="$HERE/check.php"
-CVES='CVE-2026-109618|CVE-2026-109619'
 needs_action=0
 
 say()  { printf '%s\n' "$*"; }
@@ -46,17 +45,40 @@ verdict_for() {
   fi
 }
 
+# CVEs a package must list to be fully fixed, by PHP version or branch ($1).
+# The first fix was incomplete on 8.3 and later (CVE-2026-129481) and on 8.5
+# (CVE-2026-129182). An unrecognised version has to list all four.
+required_cves() {
+  echo "CVE-2026-109618 CVE-2026-109619"
+  case "$1." in
+    [57].*|8.[0-2].*) ;;
+    8.[34].*) echo "CVE-2026-129481" ;;
+    *) echo "CVE-2026-129481 CVE-2026-129182" ;;
+  esac
+}
+
+# Reads a changelog on stdin and prints the required CVEs it does not list.
+missing_cves() {
+  local log cve
+  log=$(grep -oE 'CVE-2026-[0-9]+')
+  for cve in $(required_cves "$1"); do
+    grep -qxF "$cve" <<<"$log" || printf '%s ' "$cve"
+  done
+}
+
 # Distros (Ubuntu 24.04+, RHEL) backport fixes without changing the version
-# PHP reports, so ask the package that owns the binary whether it lists the CVEs.
+# PHP reports, so ask the package that owns the binary ($1, version $2) whether it
+# lists every CVE that version needs.
 backported() {
-  local pkg
+  local pkg log
   if command -v dpkg >/dev/null 2>&1; then
     pkg=$(dpkg -S "$1" 2>/dev/null | head -1 | cut -d: -f1)
-    [ -n "$pkg" ] && zgrep -qE "$CVES" "/usr/share/doc/$pkg/changelog.Debian.gz" 2>/dev/null && return 0
+    log="/usr/share/doc/$pkg/changelog.Debian.gz"
+    [ -n "$pkg" ] && [ -f "$log" ] && [ -z "$(zcat "$log" 2>/dev/null | missing_cves "$2")" ] && return 0
   fi
   if command -v rpm >/dev/null 2>&1; then
     pkg=$(rpm -qf "$1" 2>/dev/null) || return 1
-    rpm -q --changelog "$pkg" 2>/dev/null | grep -qE "$CVES" && return 0
+    [ -z "$(rpm -q --changelog "$pkg" 2>/dev/null | missing_cves "$2")" ] && return 0
   fi
   return 1
 }
@@ -70,7 +92,7 @@ for p in $candidates; do
   ver=$("$p" -v 2>/dev/null | head -1 | awk '{print $2}')
   [ -z "$ver" ] && ver="?"
   v=$(verdict_for "$ver")
-  case "$v" in PATCHED*) ;; *) backported "$p" && v="PATCHED (backport)" ;; esac
+  case "$v" in PATCHED*) ;; *) backported "$p" "$ver" && v="PATCHED (backport)" ;; esac
   printf '%-20s %-28s %s\n' "$v" "$ver" "$p"
   case "$v" in PATCHED*) ;; *) needs_action=1 ;; esac
 done
@@ -99,24 +121,30 @@ else
 fi
 
 # --- 5. distro backports: look for the CVE IDs in package changelogs --------
-head1 "Distro package changelogs mentioning $CVES"
+head1 "Distro packages: PHP2Shell fixes listed in the changelog"
 found_pkg=0
 for f in /usr/share/doc/php*-common/changelog.Debian.gz; do
   [ -f "$f" ] || continue
+  pkg=$(basename "$(dirname "$f")")
+  branch=${pkg#php}; branch=${branch%-common}
+  # Plain "php-common" holds only shared scripts, not a PHP engine.
+  case "$branch" in [0-9]*.[0-9]*) ;; *) continue ;; esac
   found_pkg=1
-  if zgrep -qE "$CVES" "$f" 2>/dev/null; then
-    say "PATCHED  $(basename "$(dirname "$f")") (fix listed in changelog)"
+  missing=$(zcat "$f" 2>/dev/null | missing_cves "$branch")
+  if [ -z "$missing" ]; then
+    say "PATCHED  $pkg (all fixes listed in changelog)"
   else
-    say "NOT LISTED  $(basename "$(dirname "$f")") (no fix in changelog: update this package)"
+    say "NOT LISTED  $pkg (changelog lacks ${missing% }: update this package)"
   fi
 done
 if command -v rpm >/dev/null 2>&1; then
   for pkg in $(rpm -qa 2>/dev/null | grep -E '^(php|php[0-9]+|ea-php[0-9]+|alt-php[0-9]+)(-php)?-common' ); do
     found_pkg=1
-    if rpm -q --changelog "$pkg" 2>/dev/null | grep -qE "$CVES"; then
-      say "PATCHED  $pkg (fix listed in changelog)"
+    missing=$(rpm -q --changelog "$pkg" 2>/dev/null | missing_cves "$(rpm -q --qf '%{VERSION}' "$pkg" 2>/dev/null)")
+    if [ -z "$missing" ]; then
+      say "PATCHED  $pkg (all fixes listed in changelog)"
     else
-      say "NOT LISTED  $pkg (no fix in changelog: update or check vendor advisory)"
+      say "NOT LISTED  $pkg (changelog lacks ${missing% }: update or check vendor advisory)"
     fi
   done
 fi

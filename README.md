@@ -4,7 +4,9 @@
 
 A Claude Code skill and scripts that find, patch and verify **PHP2Shell** (CVE-2026-109618 and CVE-2026-109619) on any PHP website or server.
 
-> PHP2Shell is two critical remote-code-execution flaws in the PHP engine, affecting **PHP 5.4 through 8.5.11** on every web setup (mod_php, PHP-FPM, CGI, LiteSpeed, FrankenPHP). It is being exploited in the wild. The fix is to upgrade to **8.5.12, 8.4.27, 8.3.36 or 8.2.35**.
+> PHP2Shell is two critical remote-code-execution flaws in the PHP engine, affecting **PHP 5.4 through 8.5.11** on every web setup (mod_php, PHP-FPM, CGI, LiteSpeed, FrankenPHP). It is being exploited in the wild. The fix is to upgrade to **8.5.14, 8.4.29, 8.3.38 or 8.2.37**, or newer.
+>
+> **Already on 8.5.12, 8.4.27 or 8.3.36? Update again.** Those October releases left part of the bug open (CVE-2026-129481, and CVE-2026-129182 on 8.5). PHP closed it in 8.5.13, 8.4.28 and 8.3.37.
 >
 > Discovered by Ryan Austin (Calif) and, independently, by Wiz Research. This repo is an independent remediation tool and isn't affiliated with the PHP project, Calif or Wiz.
 
@@ -28,10 +30,19 @@ It never runs exploit code, and it asks before changing anything.
 /plugin install php2shell-fix@php2shell-fix
 ```
 
-**Option B: copy the skill folder**
+**Option B: from npm**
+
+```bash
+npm install php2shell-fix
+mkdir -p ~/.claude/skills
+cp -r node_modules/php2shell-fix/skills/php2shell-fix ~/.claude/skills/
+```
+
+**Option C: copy the skill folder**
 
 ```bash
 git clone https://github.com/sanketkokate712/php2shell-fix.git
+mkdir -p ~/.claude/skills
 cp -r php2shell-fix/skills/php2shell-fix ~/.claude/skills/
 ```
 
@@ -55,17 +66,19 @@ Then follow [the upgrade guide](skills/php2shell-fix/references/upgrade-guide.md
 
 | Verdict | Meaning |
 |---|---|
-| `PATCHED` | Safe from PHP2Shell |
+| `PATCHED` | Safe from PHP2Shell. Newer releases may still fix other bugs |
 | `VULNERABLE` | Upgrade now |
 | `EOL` | 7.4/8.0/8.1: move to 8.3 or newer, or use a vendor-patched build |
 | `UNSUPPORTED` | Older than 7.4: no fix exists, migrate |
-| `CHECK_VENDOR` | Distro build: look for the CVE IDs in the package changelog |
+| `CHECK_VENDOR` | Distro build: the package changelog must list every CVE its branch needs (`find-php.sh` checks this) |
 
 ## Official sources
 
 - PHP announcement: https://www.php.net/archive/2026.php#2026-10-21-5
 - CVE-2026-109618: https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w
 - CVE-2026-109619: https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp
+- CVE-2026-129481: https://github.com/php/php-src/security/advisories/GHSA-g3vh-838c-65v7
+- CVE-2026-129182: https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m
 - CISA alert: https://www.cisa.gov/news-events/alerts/2026/10/21/critical-vulnerabilities-php-require-immediate-patching
 
 ## License
